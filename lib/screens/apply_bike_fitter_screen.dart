@@ -171,16 +171,29 @@ class _ApplyBikeFitterScreenState extends State<ApplyBikeFitterScreen> {
                       Text(
                         'Upload Certificate / License',
                         style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                           color: const Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'Accepted Credentials: Bike Fitting Certification, Professional License, Training Certificate, or Business Permit',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF374151),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'PDF, PNG up to 5MB',
+                        'Formats: PDF, PNG, JPG, JPEG (Up to 5MB)',
                         style: GoogleFonts.inter(
-                          fontSize: 12,
+                          fontSize: 11,
                           color: const Color(0xFF6B7280),
                         ),
                       ),
