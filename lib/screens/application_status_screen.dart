@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/fitter_application.dart';
 import '../models/local_account.dart';
 import '../services/account_repository.dart';
+import 'apply_bike_fitter_screen.dart';
 
 class ApplicationStatusScreen extends StatelessWidget {
   final LocalAccount account;
@@ -153,6 +154,42 @@ class ApplicationStatusScreen extends StatelessWidget {
               ),
 
               const Spacer(),
+
+              // Resubmit Button (if rejected)
+              if (app.isRejected) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => ApplyBikeFitterScreen(
+                            account: account,
+                            repository: repository,
+                          ),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1D5C3A),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      'Resubmit Application',
+                      style: GoogleFonts.manrope(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
 
               // Button
               SizedBox(
