@@ -282,6 +282,24 @@ class FaceComparisonEngine {
   static const int canonicalSize = 64;
   static const double matchThreshold = 0.58;
 
+  static FaceVerificationResult compare({
+    required FaceSignature idSignature,
+    required FaceSignature liveSignature,
+  }) {
+    final comparison = compareSignatures(idSignature, liveSignature);
+    return FaceVerificationResult(
+      isMatch: comparison.isMatch,
+      similarityScore: comparison.similarityScore,
+      gradientScore: comparison.gradientScore,
+      textureScore: comparison.textureScore,
+      geometryScore: comparison.geometryScore,
+      statusLabel: comparison.isMatch ? 'Identity Verified' : 'Verification Failed',
+      message: comparison.isMatch
+          ? 'Live selfie successfully matched with ID photo.'
+          : 'Facial features did not match the ID photo. Please try again.',
+    );
+  }
+
   static FaceSignature? extractSignatureFromImage({
     required img.Image image,
     required Rect boundingBox,
