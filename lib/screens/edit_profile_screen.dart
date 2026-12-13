@@ -65,10 +65,72 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
+  void _showPhotoOptions({required bool isCover}) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD1D5DB),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isCover ? 'Change Cover Photo' : 'Change Profile Picture',
+                style: GoogleFonts.manrope(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded, color: Color(0xFF184938)),
+                title: Text('Choose from Gallery', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  if (isCover) {
+                    _pickCoverPhoto(ImageSource.gallery);
+                  } else {
+                    _pickPhoto(ImageSource.gallery);
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_rounded, color: Color(0xFF184938)),
+                title: Text('Take Photo with Camera', style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  if (isCover) {
+                    _pickCoverPhoto(ImageSource.camera);
+                  } else {
+                    _pickPhoto(ImageSource.camera);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPhoto([ImageSource source = ImageSource.gallery]) async {
     final picker = ImagePicker();
     final XFile? image = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 512,
       maxHeight: 512,
       imageQuality: 75,
@@ -101,10 +163,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  Future<void> _pickCoverPhoto() async {
+  Future<void> _pickCoverPhoto([ImageSource source = ImageSource.gallery]) async {
     final picker = ImagePicker();
     final XFile? image = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 1024,
       maxHeight: 512,
       imageQuality: 75,
@@ -237,7 +299,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 children: [
                   // Cover Photo Banner
                   GestureDetector(
-                    onTap: _pickCoverPhoto,
+                    onTap: () => _showPhotoOptions(isCover: true),
                     child: Container(
                       height: 160,
                       decoration: BoxDecoration(
@@ -259,7 +321,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             right: 16,
                             bottom: 16,
                             child: InkWell(
-                              onTap: _pickCoverPhoto,
+                              onTap: () => _showPhotoOptions(isCover: true),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 decoration: BoxDecoration(
@@ -294,7 +356,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: Stack(
                       children: [
                         GestureDetector(
-                          onTap: _pickPhoto,
+                          onTap: () => _showPhotoOptions(isCover: false),
                           child: Container(
                             width: 104,
                             height: 104,
@@ -326,7 +388,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           right: 0,
                           bottom: 0,
                           child: GestureDetector(
-                            onTap: _pickPhoto,
+                            onTap: () => _showPhotoOptions(isCover: false),
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: const BoxDecoration(
