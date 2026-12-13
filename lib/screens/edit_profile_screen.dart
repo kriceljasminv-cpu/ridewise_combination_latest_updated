@@ -293,122 +293,127 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Facebook-style Cover Photo & Profile Picture Header
-              Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  // Cover Photo Banner
-                  GestureDetector(
-                    onTap: () => _showPhotoOptions(isCover: true),
-                    child: Container(
+              SizedBox(
+                height: 215,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: [
+                    // Cover Photo Banner
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
                       height: 160,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF184938), Color(0xFF2D6A4F)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        image: _currentAccount.coverUrl != null && _currentAccount.coverUrl!.isNotEmpty
-                            ? DecorationImage(
-                                image: NetworkImage(_currentAccount.coverUrl!),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            right: 16,
-                            bottom: 16,
-                            child: InkWell(
-                              onTap: () => _showPhotoOptions(isCover: true),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.6),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.camera_alt, color: Colors.white, size: 16),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Edit cover photo',
-                                      style: GoogleFonts.inter(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                      child: GestureDetector(
+                        onTap: () => _showPhotoOptions(isCover: true),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF184938), Color(0xFF2D6A4F)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            image: _currentAccount.coverUrl != null && _currentAccount.coverUrl!.isNotEmpty
+                                ? DecorationImage(
+                                    image: NetworkImage(_currentAccount.coverUrl!),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
+                          ),
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                right: 16,
+                                bottom: 16,
+                                child: InkWell(
+                                  onTap: () => _showPhotoOptions(isCover: true),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.6),
+                                      borderRadius: BorderRadius.circular(20),
                                     ),
-                                  ],
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Edit cover photo',
+                                          style: GoogleFonts.inter(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  // Profile Picture overlapping at the bottom center
-                  Positioned(
-                    bottom: -45,
-                    child: Stack(
-                      children: [
-                        GestureDetector(
-                          onTap: () => _showPhotoOptions(isCover: false),
-                          child: Container(
-                            width: 104,
-                            height: 104,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                              border: Border.all(color: Colors.white, width: 4),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.15),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(50),
-                              child: _currentAccount.avatarUrl != null
-                                  ? Image.network(
-                                      _currentAccount.avatarUrl!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => _buildPlaceholder(),
-                                    )
-                                  : _buildPlaceholder(),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: GestureDetector(
-                            onTap: () => _showPhotoOptions(isCover: false),
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF184938),
+                    // Profile Picture overlapping at the bottom center
+                    Positioned(
+                      top: 110,
+                      child: GestureDetector(
+                        onTap: () => _showPhotoOptions(isCover: false),
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 104,
+                              height: 104,
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.camera_alt_rounded,
                                 color: Colors.white,
-                                size: 18,
+                                border: Border.all(color: Colors.white, width: 4),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.15),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(50),
+                                child: _currentAccount.avatarUrl != null
+                                    ? Image.network(
+                                        _currentAccount.avatarUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => _buildPlaceholder(),
+                                      )
+                                    : _buildPlaceholder(),
                               ),
                             ),
-                          ),
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF184938),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.camera_alt_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 55),
+              const SizedBox(height: 16),
               // Name & Role label
               Center(
                 child: Column(
