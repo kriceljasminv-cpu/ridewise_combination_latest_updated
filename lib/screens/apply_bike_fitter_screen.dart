@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -34,28 +35,94 @@ class _ApplyBikeFitterScreenState extends State<ApplyBikeFitterScreen> {
         type: FileType.custom,
         allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
       );
-      if (result.isNotEmpty) {
+      if (result != null && result.isNotEmpty) {
         final file = result.first;
-        int? sizeBytes;
+
+        // Strict extension validation from file name
+        final name = file.name.toLowerCase();
+        final isValidExt = name.endsWith('.pdf') ||
+            name.endsWith('.png') ||
+            name.endsWith('.jpg') ||
+            name.endsWith('.jpeg');
+
+        if (!isValidExt) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Invalid file format. Only PDF, PNG, and JPG files are accepted for verification.'),
+                backgroundColor: Color(0xFFDC2626),
+              ),
+            );
+          }
+          return;
+        }
+
+        // Strict size validation (Max 5MB)
+        int sizeBytes = 0;
         try {
-          sizeBytes = file.lengthSync();
+          if (file.path != null) {
+            sizeBytes = File(file.path!).lengthSync();
+          }
         } catch (_) {}
-        final sizeInMb = sizeBytes != null && sizeBytes > 0
-            ? (sizeBytes / (1024 * 1024)).toStringAsFixed(1)
-            : '2.4';
+
+        if (sizeBytes > 5 * 1024 * 1024) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('File is too large. Maximum allowed size is 5MB.'),
+                backgroundColor: Color(0xFFDC2626),
+              ),
+            );
+          }
+          return;
+        }
+
+        final sizeInMb = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
         setState(() {
           _documentName = file.name;
           _documentSize = '$sizeInMb MB';
           _documentPath = file.path;
         });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Certificate attached successfully!'),
+              backgroundColor: Color(0xFF15803D),
+            ),
+          );
+        }
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to pick document: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _submitApplication() async {
-    if (_documentName == null) {
+    if (_documentName == null || _documentPath == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please upload a document to proceed.')),
+        const SnackBar(
+          content: Text('Please upload a valid certificate or license document to proceed.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
+
+    final lowerName = _documentName!.toLowerCase();
+    if (!lowerName.endsWith('.pdf') &&
+        !lowerName.endsWith('.png') &&
+        !lowerName.endsWith('.jpg') &&
+        !lowerName.endsWith('.jpeg')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unsupported file type. Only PDF, PNG, and JPG files are allowed for verification.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
       );
       return;
     }
