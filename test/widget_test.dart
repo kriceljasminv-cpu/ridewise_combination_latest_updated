@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
-import 'package:image_picker/image_picker.dart';
 import 'package:ridewise/main.dart';
 import 'package:ridewise/models/auth_models.dart';
 import 'package:ridewise/models/face_verification_models.dart';
@@ -1395,7 +1394,7 @@ void main() {
           idPhotoCaptureLauncher: (_, __) async {
             captureAttempt++;
             return IdFaceCaptureResult.success(
-              croppedFaceFile: XFile('/tmp/fake_id_face_$captureAttempt.jpg'),
+              croppedFaceFile: File('/tmp/fake_id_face_$captureAttempt.jpg'),
               signature: dummySignature,
             );
           },
@@ -2487,7 +2486,7 @@ class _FakeFaceVerificationService implements FaceVerificationService {
   final List<String> clearedPaths = [];
 
   @override
-  Future<void> clearTemporaryFiles(List<XFile?> files) async {
+  Future<void> clearTemporaryFiles(List<File?> files) async {
     for (final file in files) {
       if (file != null) {
         clearedPaths.add(file.path);
@@ -2499,14 +2498,14 @@ class _FakeFaceVerificationService implements FaceVerificationService {
   Future<void> dispose() async {}
 
   @override
-  Future<IdFaceCaptureResult> extractIdFace(XFile capturedIdImage) async {
+  Future<IdFaceCaptureResult> extractIdFace(File capturedIdImage) async {
     return IdFaceCaptureResult.failure('Not used in launcher test');
   }
 
   @override
   Future<FaceVerificationResult> verifyLiveFace({
     required IdFaceCaptureResult idFace,
-    required XFile liveSelfieImage,
+    required File liveSelfieImage,
   }) async {
     return FaceVerificationResult.error('Not used in launcher test');
   }
