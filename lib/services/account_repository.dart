@@ -58,6 +58,11 @@ abstract class AccountRepository {
     required String filePath,
   });
 
+  Future<LocalAccount> uploadCoverPhoto({
+    required String accountId,
+    required String filePath,
+  });
+
   // Profile, Applications & Admin Management
   Future<LocalAccount> updateAccountDetails({
     required String accountId,
@@ -67,6 +72,7 @@ abstract class AccountRepository {
     String? completeAddress,
     String? specialty,
     String? avatarUrl,
+    String? coverUrl,
     String? department,
     String? displayName,
     List<AccountRole>? roles,

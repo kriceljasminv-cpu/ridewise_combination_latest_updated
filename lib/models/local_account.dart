@@ -165,6 +165,7 @@ class LocalAccount {
   final String? department;
   final String? displayName;
   final String? adminBadgeId;
+  final String? coverUrl;
   final String accountStatus;
 
   LocalAccount({
@@ -177,6 +178,7 @@ class LocalAccount {
     required this.email,
     required this.mobileNumber,
     this.avatarUrl,
+    this.coverUrl,
     required this.dateOfBirth,
     required this.gender,
     required this.createdAt,
@@ -262,6 +264,8 @@ class LocalAccount {
     String? department,
     String? displayName,
     String? adminBadgeId,
+    String? coverUrl,
+    bool clearCoverUrl = false,
     String? accountStatus,
   }) {
     final nextFitterProfile = clearBicycleFitterProfile
@@ -277,6 +281,7 @@ class LocalAccount {
       email: email ?? this.email,
       mobileNumber: mobileNumber,
       avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
+      coverUrl: clearCoverUrl ? null : (coverUrl ?? this.coverUrl),
       dateOfBirth: dateOfBirth,
       gender: gender,
       createdAt: createdAt,
@@ -366,6 +371,7 @@ class LocalAccount {
       'department': department,
       'displayName': displayName,
       'adminBadgeId': adminBadgeId,
+      'coverUrl': coverUrl,
       'accountStatus': accountStatus,
     };
   }
@@ -491,6 +497,7 @@ class LocalAccount {
       department: json['department'] as String?,
       displayName: json['displayName'] as String?,
       adminBadgeId: json['adminBadgeId'] as String?,
+      coverUrl: json['coverUrl'] as String?,
       accountStatus: json['accountStatus'] as String? ?? 'Active',
     );
   }

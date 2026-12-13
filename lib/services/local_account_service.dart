@@ -928,6 +928,42 @@ class LocalAccountService
   }
 
   @override
+  Future<LocalAccount> uploadCoverPhoto({
+    required String accountId,
+    required String filePath,
+  }) async {
+    final existingAccounts = await getRegisteredAccounts();
+    final index = existingAccounts.indexWhere((a) => a.id == accountId);
+    if (index == -1) {
+      throw const LocalStorageException(
+        'Could not locate the registered account on this device.',
+      );
+    }
+
+    final existing = existingAccounts[index];
+    final updated = existing.copyWith(coverUrl: filePath);
+    final updatedAccounts = [...existingAccounts];
+    updatedAccounts[index] = updated;
+
+    try {
+      final saved = await _store.writeString(
+        _accountsKey,
+        jsonEncode(updatedAccounts.map((a) => a.toJson()).toList()),
+      );
+      if (!saved) {
+        throw const LocalStorageException(
+          'Could not update cover photo locally.',
+        );
+      }
+      return updated;
+    } catch (_) {
+      throw const LocalStorageException(
+        'Failed to update cover photo locally.',
+      );
+    }
+  }
+
+  @override
   Future<void> addContact(String contactId) async {
     // Basic mock implementation: could store in SharedPreferences
   }
@@ -1118,6 +1154,7 @@ class LocalAccountService
     String? completeAddress,
     String? specialty,
     String? avatarUrl,
+    String? coverUrl,
     String? department,
     String? displayName,
     List<AccountRole>? roles,
@@ -1137,6 +1174,7 @@ class LocalAccountService
       completeAddress: completeAddress,
       bikeFittingSpecialty: specialty,
       avatarUrl: avatarUrl,
+      coverUrl: coverUrl,
       department: department,
       displayName: displayName,
       roles: roles,

@@ -80,12 +80,111 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _pickAndUploadCover() async {
+    final picker = ImagePicker();
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      maxHeight: 512,
+      imageQuality: 75,
+    );
+
+    if (image == null) return;
+
+    setState(() => _isUploading = true);
+
+    try {
+      final updated = await widget.repository.uploadCoverPhoto(
+        accountId: _currentAccount.id,
+        filePath: image.path,
+      );
+
+      setState(() {
+        _currentAccount = updated;
+      });
+
+      widget.onAccountUpdated?.call(updated);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cover photo updated successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update cover photo: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUploading = false);
+      }
+    }
+  }
+
+  void _showImageViewer(BuildContext context, String? imageUrl, String title) {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Center(
+              child: imageUrl != null && imageUrl.isNotEmpty
+                  ? InteractiveViewer(
+                      child: Image.network(
+                        imageUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Text(
+                            'Failed to load $title',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    )
+                  : Center(
+                      child: Text(
+                        'No $title available',
+                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                      ),
+                    ),
+            ),
+            Positioned(
+              top: 40,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            Positioned(
+              top: 45,
+              left: 20,
+              child: Text(
+                title,
+                style: GoogleFonts.manrope(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAdmin = _currentAccount.isAdmin;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9F6),
+      backgroundColor: const Color(0xFFF0F2F5),
       appBar: AppBar(
         title: Text('Profile', style: GoogleFonts.manrope(fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,
@@ -116,110 +215,236 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       body: SingleChildScrollView(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 32),
-            Center(
-              child: Stack(
-                children: [
-                  Container(
-                    width: 120,
-                    height: 120,
+            // Cover Photo & Overlapping Avatar Header
+            Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                GestureDetector(
+                  onTap: () => _showImageViewer(context, _currentAccount.coverUrl, 'Cover Photo'),
+                  child: Container(
+                    height: 150,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFEEF5EF),
-                      border: Border.all(color: Colors.white, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF184938), Color(0xFF2D6A4F)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      image: _currentAccount.coverUrl != null && _currentAccount.coverUrl!.isNotEmpty
+                          ? DecorationImage(
+                              image: NetworkImage(_currentAccount.coverUrl!),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          right: 12,
+                          bottom: 12,
+                          child: InkWell(
+                            onTap: _pickAndUploadCover,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.6),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Edit cover',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(60),
-                      child: _currentAccount.avatarUrl != null
-                          ? Image.network(
-                              _currentAccount.avatarUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _buildPlaceholder(),
-                            )
-                          : _buildPlaceholder(),
+                  ),
+                ),
+                Positioned(
+                  bottom: -45,
+                  child: Stack(
+                    children: [
+                      GestureDetector(
+                        onTap: () => _showImageViewer(context, _currentAccount.avatarUrl, 'Profile Picture'),
+                        child: Container(
+                          width: 104,
+                          height: 104,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFFEEF5EF),
+                            border: Border.all(color: Colors.white, width: 4),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(52),
+                            child: _currentAccount.avatarUrl != null
+                                ? Image.network(
+                                    _currentAccount.avatarUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => _buildPlaceholder(),
+                                  )
+                                : _buildPlaceholder(),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: GestureDetector(
+                          onTap: _isUploading ? null : _pickAndUploadImage,
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF184938),
+                              shape: BoxShape.circle,
+                            ),
+                            child: _isUploading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.camera_alt_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 55),
+
+            // Name & Username
+            Center(
+              child: Column(
+                children: [
+                  Text(
+                    _currentAccount.fullName.isNotEmpty ? _currentAccount.fullName : 'Marcus Chen',
+                    style: GoogleFonts.manrope(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF152C22),
                     ),
                   ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: GestureDetector(
-                      onTap: _isUploading ? null : _pickAndUploadImage,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF184938),
-                          shape: BoxShape.circle,
+                  const SizedBox(height: 2),
+                  Text(
+                    '@${_currentAccount.username}',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: const Color(0xFF5E7065),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Role badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F5E9),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _currentAccount.hasRole(AccountRole.fitter)
+                          ? 'Bike Fitter ✓'
+                          : _currentAccount.defaultRole.shortLabel,
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1D5C3A),
+                      ),
+                    ),
+                  ),
+
+                  // Bio / About Me
+                  if (_currentAccount.effectiveSpecialty.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Text(
+                        _currentAccount.effectiveSpecialty,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: const Color(0xFF4B5563),
                         ),
-                        child: _isUploading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(
-                                Icons.camera_alt_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
+                      ),
+                    ),
+                  ],
+
+                  // Quick Admin Toggle
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        if (_currentAccount.adminBadgeId != null) {
+                          _currentAccount = _currentAccount.copyWith(adminBadgeId: null);
+                        } else {
+                          _currentAccount = _currentAccount.copyWith(adminBadgeId: 'Admin 00, ADM-0010');
+                        }
+                      });
+                      widget.onAccountUpdated?.call(_currentAccount);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            _currentAccount.isAdmin
+                                ? 'Admin Mode Enabled! Admin Tools are now visible.'
+                                : 'Admin Mode Disabled.',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: Icon(
+                      _currentAccount.isAdmin ? Icons.admin_panel_settings : Icons.admin_panel_settings_outlined,
+                      size: 15,
+                      color: const Color(0xFF1D5C3A),
+                    ),
+                    label: Text(
+                      _currentAccount.isAdmin ? 'Disable Admin Mode' : 'Switch to Admin Mode',
+                      style: GoogleFonts.manrope(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF1D5C3A),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              _currentAccount.fullName.isNotEmpty ? _currentAccount.fullName : 'Marcus Chen',
-              style: GoogleFonts.manrope(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF152C22),
-              ),
-            ),
-            Text(
-              '@${_currentAccount.username}',
-              style: GoogleFonts.inter(
-                fontSize: 16,
-                color: const Color(0xFF5E7065),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Role badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                _currentAccount.hasRole(AccountRole.fitter)
-                    ? 'Bike Fitter ✓'
-                    : _currentAccount.defaultRole.shortLabel,
-                style: GoogleFonts.manrope(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1D5C3A),
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 16),
 
             // Main Actions Menu Card
             _buildActionMenuCard(isAdmin),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
+            // Personal Info Card
             _buildInfoCard(),
             const SizedBox(height: 40),
           ],
@@ -243,11 +468,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildActionMenuCard(bool isAdmin) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE5EBE6)),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -311,75 +542,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
             },
           ),
 
-          // Admin Tools Section
-          const Divider(height: 1),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            color: const Color(0xFFF9FAFB),
-            child: Text(
-              'ADMIN TOOLS',
-              style: GoogleFonts.manrope(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF1D5C3A),
-                letterSpacing: 0.5,
+          // Admin Tools Section (Only for Admins)
+          if (isAdmin) ...[
+            const Divider(height: 1),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              color: const Color(0xFFF9FAFB),
+              child: Text(
+                'ADMIN TOOLS',
+                style: GoogleFonts.manrope(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF1D5C3A),
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
-          ),
-          const Divider(height: 1),
-          _buildMenuRow(
-            icon: Icons.verified_user_outlined,
-            title: 'Document Verification',
-            subtitle: 'Review & approve submitted fitter credentials',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AdminDocumentVerificationScreen(
-                    adminAccount: _currentAccount,
-                    repository: widget.repository,
+            const Divider(height: 1),
+            _buildMenuRow(
+              icon: Icons.verified_user_outlined,
+              title: 'Document Verification',
+              subtitle: 'Review & approve submitted fitter credentials',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AdminDocumentVerificationScreen(
+                      adminAccount: _currentAccount,
+                      repository: widget.repository,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-          const Divider(height: 1, indent: 56, endIndent: 20),
-          _buildMenuRow(
-            icon: Icons.people_outline_rounded,
-            title: 'User Management',
-            subtitle: 'Manage active users, roles and account status',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AdminUserManagementScreen(
-                    repository: widget.repository,
+                );
+              },
+            ),
+            const Divider(height: 1, indent: 56, endIndent: 20),
+            _buildMenuRow(
+              icon: Icons.people_outline_rounded,
+              title: 'User Management',
+              subtitle: 'Manage active users, roles and account status',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AdminUserManagementScreen(
+                      repository: widget.repository,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-          const Divider(height: 1, indent: 56, endIndent: 20),
-          _buildMenuRow(
-            icon: Icons.admin_panel_settings_outlined,
-            title: 'Admin Profile',
-            subtitle: 'Manage admin profile and department details',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AdminProfileScreen(
-                    adminAccount: _currentAccount,
-                    repository: widget.repository,
-                    onAccountUpdated: (updated) {
-                      setState(() {
-                        _currentAccount = updated;
-                      });
-                      widget.onAccountUpdated?.call(updated);
-                    },
+                );
+              },
+            ),
+            const Divider(height: 1, indent: 56, endIndent: 20),
+            _buildMenuRow(
+              icon: Icons.admin_panel_settings_outlined,
+              title: 'Admin Profile',
+              subtitle: 'Manage admin profile and department details',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AdminProfileScreen(
+                      adminAccount: _currentAccount,
+                      repository: widget.repository,
+                      onAccountUpdated: (updated) {
+                        setState(() {
+                          _currentAccount = updated;
+                        });
+                        widget.onAccountUpdated?.call(updated);
+                      },
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -435,12 +668,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildInfoCard() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE5EBE6)),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [

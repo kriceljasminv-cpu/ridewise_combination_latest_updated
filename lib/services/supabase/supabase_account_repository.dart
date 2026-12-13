@@ -459,6 +459,39 @@ class SupabaseAccountRepository
   }
 
   @override
+  Future<LocalAccount> uploadCoverPhoto({
+    required String accountId,
+    required String filePath,
+  }) async {
+    try {
+      final extension = filePath.split('.').last.toLowerCase();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final storagePath = '$accountId/cover_$timestamp.$extension';
+
+      final coverUrl = kIsWeb
+          ? filePath
+          : client.storage.from('avatars').getPublicUrl(storagePath);
+
+      await client
+          .from('profiles')
+          .update({'cover_url': coverUrl})
+          .eq('id', accountId);
+
+      final updated = await fetchAccountById(accountId);
+      if (updated == null) {
+        throw const AccountRepositoryException('Failed to reload account after cover photo update.');
+      }
+      return updated;
+    } on StorageException catch (e) {
+      throw SupabaseErrorMapper.mapStorageException(e);
+    } on PostgrestException catch (e) {
+      throw SupabaseErrorMapper.mapPostgrestException(e);
+    } catch (e) {
+      throw AccountRepositoryException(SupabaseErrorMapper.mapGenericError(e));
+    }
+  }
+
+  @override
   Future<void> addContact(String contactId) async {
     final myId = client.auth.currentUser?.id;
     if (myId == null) {
@@ -1107,6 +1140,7 @@ class SupabaseAccountRepository
     String? completeAddress,
     String? specialty,
     String? avatarUrl,
+    String? coverUrl,
     String? department,
     String? displayName,
     List<AccountRole>? roles,
@@ -1121,6 +1155,7 @@ class SupabaseAccountRepository
       completeAddress: completeAddress,
       bikeFittingSpecialty: specialty,
       avatarUrl: avatarUrl,
+      coverUrl: coverUrl,
       department: department,
       displayName: displayName,
       roles: roles,

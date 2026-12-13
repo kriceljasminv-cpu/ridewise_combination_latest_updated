@@ -28,11 +28,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _lastNameController;
   late final TextEditingController _usernameController;
   late final TextEditingController _addressController;
-  late final TextEditingController _specialtyController;
+  late final TextEditingController _bioController;
 
   late LocalAccount _currentAccount;
   bool _isSaving = false;
-  String? _avatarPath;
 
   @override
   void initState() {
@@ -49,10 +48,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ? _currentAccount.effectiveAddress
           : '450 Market St, San Francisco, CA',
     );
-    _specialtyController = TextEditingController(
+    _bioController = TextEditingController(
       text: _currentAccount.effectiveSpecialty.isNotEmpty
           ? _currentAccount.effectiveSpecialty
-          : 'Road, Triathlon & 3D Motion Fit',
+          : 'Passionate cyclist & weekend explorer.',
     );
   }
 
@@ -62,7 +61,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _lastNameController.dispose();
     _usernameController.dispose();
     _addressController.dispose();
-    _specialtyController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
@@ -72,27 +71,99 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       source: ImageSource.gallery,
       maxWidth: 512,
       maxHeight: 512,
+      imageQuality: 75,
     );
     if (image == null) return;
 
+    setState(() => _isSaving = true);
     try {
       final updated = await widget.repository.uploadAvatar(
         accountId: _currentAccount.id,
         filePath: image.path,
       );
       setState(() {
-        _avatarPath = image.path;
         _currentAccount = updated;
+        _isSaving = false;
       });
       widget.onAccountUpdated?.call(updated);
-    } catch (_) {
-      setState(() {
-        _avatarPath = image.path;
-      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile picture updated successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to upload image: $e')),
+        );
+      }
     }
   }
 
+  Future<void> _pickCoverPhoto() async {
+    final picker = ImagePicker();
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      maxHeight: 512,
+      imageQuality: 75,
+    );
+    if (image == null) return;
+
+    setState(() => _isSaving = true);
+    try {
+      final updated = await widget.repository.uploadCoverPhoto(
+        accountId: _currentAccount.id,
+        filePath: image.path,
+      );
+      setState(() {
+        _currentAccount = updated;
+        _isSaving = false;
+      });
+      widget.onAccountUpdated?.call(updated);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cover photo updated successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update cover photo: $e')),
+        );
+      }
+    }
+  }
+
+  Widget _buildPlaceholder() {
+    return Center(
+      child: Text(
+        _currentAccount.fullName.isNotEmpty ? _currentAccount.fullName[0].toUpperCase() : 'M',
+        style: GoogleFonts.manrope(
+          fontSize: 36,
+          fontWeight: FontWeight.w800,
+          color: const Color(0xFF184938),
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveChanges() async {
+    if (_firstNameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('First name cannot be empty')),
+      );
+      return;
+    }
+    if (_usernameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Username cannot be empty')),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
     try {
       final updated = await widget.repository.updateAccountDetails(
@@ -101,7 +172,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         lastName: _lastNameController.text.trim(),
         username: _usernameController.text.trim(),
         completeAddress: _addressController.text.trim(),
-        specialty: _specialtyController.text.trim(),
+        specialty: _bioController.text.trim(),
       );
 
       if (mounted) {
@@ -131,7 +202,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final roleLabel = hasFitterRole ? 'Bike Fitter ✓' : _currentAccount.defaultRole.shortLabel;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF0F2F5), // Facebook light grey background
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -156,106 +227,159 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Edit Profile',
-                style: GoogleFonts.manrope(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF111827),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Update your fitting studio profile and specialty.',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: const Color(0xFF6B7280),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Role badge
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  roleLabel,
-                  style: GoogleFonts.manrope(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1D5C3A),
+              // Facebook-style Cover Photo & Profile Picture Header
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  // Cover Photo Banner
+                  GestureDetector(
+                    onTap: _pickCoverPhoto,
+                    child: Container(
+                      height: 160,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF184938), Color(0xFF2D6A4F)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        image: _currentAccount.coverUrl != null && _currentAccount.coverUrl!.isNotEmpty
+                            ? DecorationImage(
+                                image: NetworkImage(_currentAccount.coverUrl!),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: 16,
+                            bottom: 16,
+                            child: InkWell(
+                              onTap: _pickCoverPhoto,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.6),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Edit cover photo',
+                                      style: GoogleFonts.inter(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  // Profile Picture overlapping at the bottom center
+                  Positioned(
+                    bottom: -45,
+                    child: Stack(
+                      children: [
+                        GestureDetector(
+                          onTap: _pickPhoto,
+                          child: Container(
+                            width: 104,
+                            height: 104,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                              border: Border.all(color: Colors.white, width: 4),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.15),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(50),
+                              child: _currentAccount.avatarUrl != null
+                                  ? Image.network(
+                                      _currentAccount.avatarUrl!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => _buildPlaceholder(),
+                                    )
+                                  : _buildPlaceholder(),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: GestureDetector(
+                            onTap: _pickPhoto,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF184938),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-
-              // Avatar Box
+              const SizedBox(height: 55),
+              // Name & Role label
               Center(
                 child: Column(
                   children: [
-                    GestureDetector(
-                      onTap: _pickPhoto,
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFF9FAFB),
-                          border: Border.all(
-                            color: const Color(0xFFD1D5DB),
-                            width: 1.5,
-                            style: BorderStyle.solid,
-                          ),
-                        ),
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.add_a_photo_outlined,
-                                color: const Color(0xFF4B5563),
-                                size: 28,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Add Photo',
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  color: const Color(0xFF6B7280),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    Text(
+                      _currentAccount.fullName,
+                      style: GoogleFonts.manrope(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF111827),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '@${_currentAccount.username}',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: const Color(0xFF6B7280),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: () {
-                        setState(() {
-                          _avatarPath = null;
-                        });
-                      },
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        'Remove',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          color: const Color(0xFF6B7280),
-                          fontWeight: FontWeight.w500,
+                        roleLabel,
+                        style: GoogleFonts.manrope(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF1D5C3A),
                         ),
                       ),
                     ),
@@ -264,115 +388,184 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Form fields
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildFormField(
-                      label: 'First Name',
-                      controller: _firstNameController,
+              // Edit Details Card (Facebook style section)
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildFormField(
-                      label: 'Last Name',
-                      controller: _lastNameController,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _buildFormField(
-                label: 'Username',
-                controller: _usernameController,
-              ),
-              const SizedBox(height: 16),
-              _buildFormField(
-                label: 'Complete Address',
-                controller: _addressController,
-              ),
-              const SizedBox(height: 16),
-              _buildFormField(
-                label: 'Bike Fitting Specialty',
-                controller: _specialtyController,
-              ),
-              const SizedBox(height: 20),
-
-              // Links / Tiles
-              _buildNavTile(
-                title: 'Manage Roles',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ManageRolesScreen(
-                        account: _currentAccount,
-                        repository: widget.repository,
-                        onAccountUpdated: (acc) {
-                          setState(() {
-                            _currentAccount = acc;
-                          });
-                          widget.onAccountUpdated?.call(acc);
-                        },
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              _buildNavTile(
-                title: 'Change Password',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ChangePasswordScreen(
-                        account: _currentAccount,
-                        repository: widget.repository,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 32),
-
-              // Buttons
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _saveChanges,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1D5C3A),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (_isSaving) ...[
-                        const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Edit Details',
+                          style: GoogleFonts.manrope(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF111827),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const Icon(Icons.edit, size: 18, color: Color(0xFF184938)),
                       ],
-                      Text(
-                        'Save Changes',
-                        style: GoogleFonts.manrope(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildFormField(
+                            label: 'First Name',
+                            controller: _firstNameController,
+                          ),
                         ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildFormField(
+                            label: 'Last Name',
+                            controller: _lastNameController,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFormField(
+                      label: 'Username',
+                      controller: _usernameController,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFormField(
+                      label: 'Complete Address',
+                      controller: _addressController,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFormField(
+                      label: 'Bio / About Me',
+                      controller: _bioController,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Account Settings Card (Facebook style section)
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Account Settings',
+                      style: GoogleFonts.manrope(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF111827),
                       ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.arrow_forward_rounded, size: 18),
-                    ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildNavTile(
+                      title: 'Manage Roles',
+                      subtitle: 'Switch role or apply as Bike Fitter',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ManageRolesScreen(
+                              account: _currentAccount,
+                              repository: widget.repository,
+                              onAccountUpdated: (acc) {
+                                setState(() {
+                                  _currentAccount = acc;
+                                });
+                                widget.onAccountUpdated?.call(acc);
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildNavTile(
+                      title: 'Change Password',
+                      subtitle: 'Update and secure your account password',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ChangePasswordScreen(
+                              account: _currentAccount,
+                              repository: widget.repository,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Save Buttons
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _saveChanges,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF184938),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (_isSaving) ...[
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          'Save Changes',
+                          style: GoogleFonts.manrope(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward_rounded, size: 18),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -385,11 +578,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     style: GoogleFonts.manrope(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1D5C3A),
+                      color: const Color(0xFF184938),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(height: 32),
             ],
           ),
         ),
@@ -441,26 +635,42 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Widget _buildNavTile({
     required String title,
+    required String subtitle,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFE5E7EB)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              title,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF111827),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF111827),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: const Color(0xFF6B7280),
+                    ),
+                  ),
+                ],
               ),
             ),
             const Icon(
